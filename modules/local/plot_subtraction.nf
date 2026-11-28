@@ -1,9 +1,9 @@
 process PLOT_SUBTRACTION {
-    tag "${group2.id}-minus-${group1.id}:${coordinate.id}:${resolution}"
+    tag "${group2.id}-minus-${group1.id}:${coordinate.id}:${resolution}:${filterType}"
 
     label 'process_medium'
 
-    publishDir "${params.outdir}/plots/${region.name}/${resolution}/subtraction/medianFilter",
+    publishDir "${params.outdir}/plots/${region.name}/${resolution}/subtraction/${filterType}",
         mode: 'copy',
         pattern: "*.${settings.filetype}"
 
@@ -20,6 +20,7 @@ process PLOT_SUBTRACTION {
         val(group2),
         val(region),
         val(resolution),
+        val(filterType),
         path(subtractionMatrix),
         path(tads),
         val(coordinate)
@@ -34,17 +35,17 @@ process PLOT_SUBTRACTION {
         val(region),
         val(resolution),
         val(coordinate),
-        path("${group2.id}-minus-${group1.id}-${region.name}-${coordinate.id}-${resolution}-medianFilter.${settings.filetype}"),
+        path("${group2.id}-minus-${group1.id}-${region.name}-${coordinate.id}-${resolution}-${filterType}.${settings.filetype}"),
         emit: plots
 
-    path "${group2.id}-minus-${group1.id}-${region.name}-${coordinate.id}-${resolution}-medianFilter.ini",
+    path "${group2.id}-minus-${group1.id}-${region.name}-${coordinate.id}-${resolution}-${filterType}.ini",
         emit: configs
 
-    path "${group2.id}-minus-${group1.id}-${region.name}-${coordinate.id}-${resolution}.plot_subtraction.log",
+    path "${group2.id}-minus-${group1.id}-${region.name}-${coordinate.id}-${resolution}-${filterType}.plot_subtraction.log",
         emit: logs
 
     script:
-    def prefix = "${group2.id}-minus-${group1.id}-${region.name}-${coordinate.id}-${resolution}"
+    def prefix = "${group2.id}-minus-${group1.id}-${region.name}-${coordinate.id}-${resolution}-${filterType}"
     def depth = coordinate.end - coordinate.start
     def vMin = settings.vMin
     def vMax = settings.vMax
@@ -87,13 +88,13 @@ process PLOT_SUBTRACTION {
         --genes 'Genes,${genes},3' \
         ${genomicTrackArguments} \
         ${vLinesArgument} \
-        > ${prefix}-medianFilter.ini \
+        > ${prefix}.ini \
         2> ${prefix}.plot_subtraction.log
 
     pyGenomeTracks \
-        --tracks ${prefix}-medianFilter.ini \
+        --tracks ${prefix}.ini \
         --region '${coordinate.chromosome}:${coordinate.start + 1}-${coordinate.end}' \
-        --outFileName ${prefix}-medianFilter.${settings.filetype} \
+        --outFileName ${prefix}.${settings.filetype} \
         --title '${title}' \
         --dpi ${settings.dpi} \
         >> ${prefix}.plot_subtraction.log \

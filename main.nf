@@ -1265,6 +1265,7 @@ workflow {
             group2,
             region,
             resolution,
+            unfilteredMatrix,
             filteredMatrix
         )
     }
@@ -1285,24 +1286,38 @@ workflow {
 
     subtractionPlotData = subtractionMatricesForPlots
         .join(diffTadsForPlots)
-        .map {
+        .flatMap {
             comparisonKey,
             group1,
             group2,
             region,
             resolution,
-            subtractionMatrix,
+            unfilteredMatrix,
+            filteredMatrix,
             tads ->
 
-            tuple(
-                region.name,
-                group1,
-                group2,
-                region,
-                resolution,
-                subtractionMatrix,
-                tads
-            )
+            [
+                tuple(
+                    region.name,
+                    group1,
+                    group2,
+                    region,
+                    resolution,
+                    'noFilter',
+                    unfilteredMatrix,
+                    tads
+                ),
+                tuple(
+                    region.name,
+                    group1,
+                    group2,
+                    region,
+                    resolution,
+                    'medianFilter',
+                    filteredMatrix,
+                    tads
+                )
+            ]
         }
 
     subtractionPlotInputs = subtractionPlotData
@@ -1313,6 +1328,7 @@ workflow {
             group2,
             region,
             resolution,
+            filterType,
             subtractionMatrix,
             tads,
             coordinate ->
@@ -1322,6 +1338,7 @@ workflow {
                 group2,
                 region,
                 resolution,
+                filterType,
                 subtractionMatrix,
                 tads,
                 coordinate
