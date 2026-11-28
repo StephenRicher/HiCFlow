@@ -815,6 +815,20 @@ HiCRep measures agreement between biological replicates at the configured 3 kb r
 
 ![HiCRep replicate reproducibility heatmap](README_files/hicrep.png)
 
+## Copying results
+
+The full `results/` directory can be large due to the generated BAM, FASTQ, and genome files. To copy the analysis outputs while excluding these larger intermediate files, use:
+
+```bash
+rsync -avh --progress \
+    --exclude='bam/' \
+    --exclude='fastq/' \
+    --exclude='genome/' \
+    results/ /path/to/destination/results/
+```
+
+Replace `/path/to/destination/results/` with the directory where you want to copy the results.
+
 ## References
 
 Qi Wang, Qiu Sun, Daniel M. Czajkowsky, and Zhifeng Shao. Sub-kb Hi-C in *D. melanogaster* reveals conserved characteristics of TADs between insect and mammalian cells. *Nature Communications*, 2018. DOI: 10.1038/s41467-017-02526-9.
