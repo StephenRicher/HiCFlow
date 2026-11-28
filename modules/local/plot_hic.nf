@@ -52,11 +52,7 @@ process PLOT_HIC {
         .collect { track, index ->
             def file = genomicTrackFiles[index]
 
-            if (track.type == 'bigwig') {
-                return "--bigWig '${track.title},${file},${track.height}'"
-            }
-
-            return "--bed '${track.title},${file},${track.height}'"
+            return "--track '${track.type},${track.title},${file},${track.height}'"
         }
         .join(' ')
 
