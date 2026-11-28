@@ -222,8 +222,8 @@ workflow {
                 error "Unsupported genomic track type: ${track.type}"
             }
 
-            if (!track.title || !track.path) {
-                error "Genomic track requires title and path: ${track}"
+            if (!track.path) {
+                error "Genomic track requires path: ${track}"
             }
 
             file(track.path, checkIfExists: true)
