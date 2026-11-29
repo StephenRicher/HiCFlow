@@ -897,7 +897,7 @@ workflow {
                 unfilteredMatrix
             )
         }
-        .join(groupLoops)
+        .combine(groupLoops, by: 0)
 
     loopInputs = loopComparisonsWithGroup1
         .map {
@@ -919,7 +919,7 @@ workflow {
                 group1Loops
             )
         }
-        .join(groupLoops)
+        .combine(groupLoops, by: 0)
         .map {
             group2Key,
             group1,
@@ -1164,7 +1164,7 @@ workflow {
                 filteredMatrix
             )
         }
-        .join(rawGroupMatrices)
+        .combine(rawGroupMatrices, by: 0)
 
     diffTadInputsWithRawMatrices = diffTadInputsWithGroup1Raw
         .map {
@@ -1188,7 +1188,7 @@ workflow {
                 rawMatrix1
             )
         }
-        .join(rawGroupMatrices)
+        .combine(rawGroupMatrices, by: 0)
 
     diffTadInputsWithGroup1Tads = diffTadInputsWithRawMatrices
         .map {
@@ -1214,7 +1214,7 @@ workflow {
                 rawMatrix2
             )
         }
-        .join(groupTads)
+        .combine(groupTads, by: 0)
 
     diffTadInputs = diffTadInputsWithGroup1Tads
         .map {
@@ -1241,7 +1241,7 @@ workflow {
                 tads1
             )
         }
-        .join(groupTads)
+        .combine(groupTads, by: 0)
         .map {
             group2Key,
             group1,
