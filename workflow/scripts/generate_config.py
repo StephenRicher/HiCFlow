@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
-import fileinput
 import os
-from pathlib import Path
 
 
 def main():
@@ -34,10 +32,8 @@ def main():
         help="Loop output.",
     )
     parser.add_argument(
-        "--links",
-        nargs=2,
-        default=[],
-        help="Plot two links files, up in diffTAD and down in diffTAD.",
+        "--diff-loops",
+        help="Differential loops with signed scores in column seven.",
     )
     parser.add_argument(
         "--matrix",
@@ -59,7 +55,7 @@ def main():
         "--plain",
         default=False,
         action="store_true",
-        help="Ignore insulation, loops, TADs and differential links.",
+        help="Ignore insulation, loops, TADs and differential loops.",
     )
     parser.add_argument(
         "--track",
@@ -157,11 +153,6 @@ def main():
         help="BED file containing positions for vertical lines.",
     )
     parser.add_argument(
-        "--tmpLinks",
-        default=".tmp.merged.links",
-        help="Temporary links file used to handle loop plotting overlays.",
-    )
-    parser.add_argument(
         "--removeXAxis",
         default=False,
         action="store_true",
@@ -206,6 +197,7 @@ def make_config(
     log,
     tads,
     loops,
+    diff_loops,
     SNPdensity,
     bigWig,
     compare,
@@ -221,9 +213,7 @@ def make_config(
     genes,
     plain,
     vLines,
-    links,
     CScore,
-    tmpLinks,
     removeXAxis,
     ratioScore,
     maxLabels,
@@ -232,7 +222,7 @@ def make_config(
         loops = []
         tads = []
         insulation = None
-        links = []
+        diff_loops = None
         vLines = None
 
     print("[spacer]")
@@ -264,7 +254,9 @@ def make_config(
         writeInsulation(insulation)
         print("[spacer]")
 
-    write_links_tracks(links, tmpLinks)
+    if notEmpty(diff_loops):
+        write_diff_loops(diff_loops, colourmap)
+        print("[spacer]")
 
     for title, file, customheight in genes:
         if notEmpty(file):
@@ -360,24 +352,6 @@ def make_config(
         writeVlines(vLines)
 
 
-def write_links_tracks(links, tmpLinks):
-    valid_links = [link for link in links if notEmpty(link)]
-
-    if not valid_links:
-        return
-
-    with open(tmpLinks, "w") as output_handle, fileinput.input(valid_links) as input_handle:
-        for line in input_handle:
-            output_handle.write(line)
-
-    writeLinks(tmpLinks, 0)
-
-    for index, link in enumerate(valid_links, 1):
-        writeLinks(link, index)
-
-    print("[spacer]")
-
-
 def write_ordered_track(track_type, title, file, height):
     normalised_type = track_type.lower()
 
@@ -462,29 +436,24 @@ def write_loops(loops, i, compare=False):
     )
 
 
-def writeLinks(links, i):
-    colours = {0: "white", 1: "Reds", 2: "Blues"}
-    alpha = 0 if i == 0 else 1
-    overlay = "no" if i == 0 else "share-y"
+def write_diff_loops(loops, colourmap):
+    """Write signed loop differences using the matrix colourmap."""
 
     print(
-        "[Links]",
-        f"file = {links}",
-        sep="\n",
-    )
-
-    if i == 0:
-        print("title = Loops")
-
-    print(
+        "[Loop differences]",
+        f"file = {loops}",
+        "title = Loop differences",
         "links_type = arcs",
         "line_style = solid",
-        f"color = {colours[i]}",
+        f"color = {colourmap}",
+        "min_value = -1",
+        "max_value = 1",
+        "line_width = 2",
         "height = 3",
-        f"alpha = {alpha}",
+        "alpha = 1",
         "compact_arcs_level = 0",
         "file_type = links",
-        f"overlay_previous = {overlay}",
+        "overlay_previous = no",
         sep="\n",
     )
 

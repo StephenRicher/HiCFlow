@@ -131,6 +131,7 @@ process COMPARE_MATRICES {
         --outMatrix ${subtractionPrefix}-LOESSdiff-noFilter-full.h5 \
         --outMatrixFilter ${subtractionPrefix}-LOESSdiff-medianFilter-full.h5 \
         --minSum ${settings.minSum} \
+        --medianFilterSize ${settings.medianFilterSize} \
         --raw ${matrix1} ${matrix2}
 
     printf '%s\\t%s\\n' \

@@ -19,7 +19,6 @@ include { HICREP } from './modules/local/hicrep'
 include { PLOT_HICREP } from './modules/local/plot_hicrep'
 include { NORMALISE_MATRIX } from './modules/local/normalise_matrix'
 include { DETECT_LOOPS } from './modules/local/detect_loops'
-include { SCORE_LOOP_DIFFERENCES } from './modules/local/score_loop_differences'
 include { FIND_TADS } from './modules/local/find_tads'
 include { ONTAD } from './modules/local/ontad'
 include { CSCORE } from './modules/local/cscore'
@@ -30,6 +29,7 @@ include { PLOT_COMPARE_VIEWPOINT } from './modules/local/plot_compare_viewpoint'
 include { PREPARE_GENES } from './modules/local/prepare_genes'
 include { PLOT_HIC } from './modules/local/plot_hic'
 include { PROCESS_DIFF_TADS } from './modules/local/process_diff_tads'
+include { SCORE_LOOP_DIFF } from './modules/local/score_loop_diff'
 include { PLOT_SUBTRACTION } from './modules/local/plot_subtraction'
 include { PLOT_VIEWPOINT } from './modules/local/plot_viewpoint'
 include { PLOT_COMPARE_VIEWPOINT_DIFFERENCE } from './modules/local/plot_compare_viewpoint_difference'
@@ -596,12 +596,10 @@ workflow {
         params.hic.multiplicativeValue
     )
 
-    if (params.loops.detectLoops) {
-        DETECT_LOOPS(
-            NORMALISE_MATRIX.out.corrected,
-            params.loops
-        )
-    }
+    DETECT_LOOPS(
+        NORMALISE_MATRIX.out.corrected,
+        params.loops
+    )
 
     viewpointMatrices = NORMALISE_MATRIX.out.corrected.map {
         meta,
@@ -701,9 +699,22 @@ workflow {
         )
     }
 
+    loopsForPlots = DETECT_LOOPS.out.loops.map {
+        meta,
+        region,
+        resolution,
+        loops ->
+
+        tuple(
+            "${meta.id}|${region.name}|${resolution}",
+            loops
+        )
+    }
+
     plotData = correctedForPlots
         .join(insulationForPlots)
         .join(ontadForPlots)
+        .join(loopsForPlots)
         .map {
             key,
             meta,
@@ -711,7 +722,8 @@ workflow {
             resolution,
             matrix,
             insulation,
-            tads ->
+            tads,
+            loops ->
 
             tuple(
                 region.name,
@@ -720,7 +732,8 @@ workflow {
                 resolution,
                 matrix,
                 insulation,
-                tads
+                tads,
+                loops
             )
         }
 
@@ -739,6 +752,7 @@ workflow {
             matrix,
             insulation,
             tads,
+            loops,
             coordinate ->
 
             tuple(
@@ -748,6 +762,7 @@ workflow {
                 matrix,
                 insulation,
                 tads,
+                loops,
                 coordinate
             )
         }
@@ -852,19 +867,19 @@ workflow {
         params.compareMatrices
     )
 
-    if (params.loops.detectLoops) {
-        groupLoops = DETECT_LOOPS.out.loops
-            .filter { meta, region, resolution, loops ->
-                !meta.containsKey('replicate')
-            }
-            .map { meta, region, resolution, loops ->
-                tuple(
-                    "${meta.id}|${region.name}|${resolution}",
-                    loops
-                )
-            }
+    groupLoops = DETECT_LOOPS.out.loops
+        .filter { meta, region, resolution, loops ->
+            !meta.containsKey('replicate')
+        }
+        .map { meta, region, resolution, loops ->
+            tuple(
+                "${meta.id}|${region.name}|${resolution}",
+                loops
+            )
+        }
 
-        loopComparisonMatrices = COMPARE_MATRICES.out.differences.map {
+    loopComparisonsWithGroup1 = COMPARE_MATRICES.out.differences
+        .map {
             group1,
             group2,
             region,
@@ -879,58 +894,65 @@ workflow {
                 group2,
                 region,
                 resolution,
-                filteredMatrix
+                unfilteredMatrix
+            )
+        }
+        .join(groupLoops)
+
+    loopInputs = loopComparisonsWithGroup1
+        .map {
+            group1Key,
+            group1,
+            group2,
+            region,
+            resolution,
+            unfilteredMatrix,
+            group1Loops ->
+
+            tuple(
+                "${group2.id}|${region.name}|${resolution}",
+                group1,
+                group2,
+                region,
+                resolution,
+                unfilteredMatrix,
+                group1Loops
+            )
+        }
+        .join(groupLoops)
+        .map {
+            group2Key,
+            group1,
+            group2,
+            region,
+            resolution,
+            unfilteredMatrix,
+            group1Loops,
+            group2Loops ->
+
+            tuple(
+                group1,
+                group2,
+                region,
+                resolution,
+                unfilteredMatrix,
+                group1Loops,
+                group2Loops
             )
         }
 
-        loopInputsWithGroup1 = loopComparisonMatrices
-            .join(groupLoops)
+    SCORE_LOOP_DIFF(loopInputs)
 
-        loopInputs = loopInputsWithGroup1
-            .map {
-                group1Key,
-                group1,
-                group2,
-                region,
-                resolution,
-                subtractionMatrix,
-                group1Loops ->
+    diffLoopsForPlots = SCORE_LOOP_DIFF.out.scored.map {
+        group1,
+        group2,
+        region,
+        resolution,
+        diffLoops ->
 
-                tuple(
-                    "${group2.id}|${region.name}|${resolution}",
-                    group1,
-                    group2,
-                    region,
-                    resolution,
-                    subtractionMatrix,
-                    group1Loops
-                )
-            }
-            .join(groupLoops)
-            .map {
-                group2Key,
-                group1,
-                group2,
-                region,
-                resolution,
-                subtractionMatrix,
-                group1Loops,
-                group2Loops ->
-
-                tuple(
-                    group1,
-                    group2,
-                    region,
-                    resolution,
-                    subtractionMatrix,
-                    group1Loops,
-                    group2Loops
-                )
-            }
-
-        SCORE_LOOP_DIFFERENCES(
-            loopInputs,
-            params.loops
+        tuple(
+            "${group1.id}|${group2.id}|${region.name}|${resolution}",
+            diffLoops
         )
     }
 
@@ -1286,6 +1308,7 @@ workflow {
 
     subtractionPlotData = subtractionMatricesForPlots
         .join(diffTadsForPlots)
+        .join(diffLoopsForPlots)
         .flatMap {
             comparisonKey,
             group1,
@@ -1294,7 +1317,8 @@ workflow {
             resolution,
             unfilteredMatrix,
             filteredMatrix,
-            tads ->
+            tads,
+            diffLoops ->
 
             [
                 tuple(
@@ -1305,7 +1329,8 @@ workflow {
                     resolution,
                     'noFilter',
                     unfilteredMatrix,
-                    tads
+                    tads,
+                    diffLoops
                 ),
                 tuple(
                     region.name,
@@ -1315,7 +1340,8 @@ workflow {
                     resolution,
                     'medianFilter',
                     filteredMatrix,
-                    tads
+                    tads,
+                    diffLoops
                 )
             ]
         }
@@ -1331,6 +1357,7 @@ workflow {
             filterType,
             subtractionMatrix,
             tads,
+            diffLoops,
             coordinate ->
 
             tuple(
@@ -1341,6 +1368,7 @@ workflow {
                 filterType,
                 subtractionMatrix,
                 tads,
+                diffLoops,
                 coordinate
             )
         }

@@ -20,7 +20,7 @@ __version__ = '1.0.0'
 
 def simpleSubtract(
     matrices: List, outMatrix: str, outMatrixFilter: str,
-    minSum: int, raw: List):
+    minSum: int, medianFilterSize: int, raw: List):
 
 
     hic1 = hm.hiCMatrix(matrices[0])
@@ -44,7 +44,7 @@ def simpleSubtract(
 
     for i, out in enumerate([outMatrixFilter, outMatrix]):
         if i == 0:
-            filtered = median_filter(newMatrix, size=3)
+            filtered = median_filter(newMatrix, size=medianFilterSize)
             filtered[mask] = 0
             hic1.setMatrixValues(csr_matrix(filtered))
         else:
@@ -76,6 +76,9 @@ def parseArgs():
         '--minSum', type=int, default=0,
         help='Total per cell of raw matrices must be atleast '
              'this value (default: %(default)s).')
+    parser.add_argument(
+        '--medianFilterSize', type=int, default=3,
+        help='Median filter kernel size (default: %(default)s).')
     parser.add_argument(
         '--raw', nargs=2, help='Raw matrices to filter by minimum bin count.')
     requiredNamed = parser.add_argument_group('required named arguments')

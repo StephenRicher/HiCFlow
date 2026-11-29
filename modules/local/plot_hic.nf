@@ -22,6 +22,7 @@ process PLOT_HIC {
         path(matrix),
         path(insulation),
         path(tads),
+        path(loops),
         val(coordinate)
 
     path genes
@@ -74,6 +75,7 @@ process PLOT_HIC {
         --maxLabels ${settings.maxLabels} \
         --insulation ${insulation} \
         --tads ${tads} \
+        --loops ${loops} \
         --genes 'Genes,${genes},3' \
         ${genomicTrackArguments} \
         ${vLinesArgument} \

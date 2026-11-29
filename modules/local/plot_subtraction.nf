@@ -23,6 +23,7 @@ process PLOT_SUBTRACTION {
         val(filterType),
         path(subtractionMatrix),
         path(tads),
+        path(diffLoops),
         val(coordinate)
 
     path genes
@@ -77,6 +78,7 @@ process PLOT_SUBTRACTION {
         --vMin ${vMin} \
         --vMax ${vMax} \
         --tads ${tads} \
+        --diff-loops ${diffLoops} \
         --depth ${depth} \
         --colourmap '${settings.colourmap}' \
         --geneLabelFontSize ${settings.geneLabelFontSize} \
