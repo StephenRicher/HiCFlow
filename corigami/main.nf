@@ -2,6 +2,8 @@ nextflow.enable.dsl = 2
 
 include { DOWNLOAD_FASTQ } from './modules/download_fastq'
 include { DOWNLOAD_REFERENCE } from './modules/download_reference'
+include { DOWNLOAD_GENES } from './modules/download_genes'
+include { PREPARE_GENES } from './modules/prepare_genes'
 include { PREPARE_REFERENCE } from './modules/prepare_reference'
 include { ALIGN_AND_FILTER } from './modules/align_and_filter'
 include { MAKE_BIGWIG } from './modules/make_bigwig'
@@ -10,6 +12,8 @@ include { DOWNLOAD_CORIGAMI_RESOURCES } from './modules/download_corigami_resour
 include { CORIGAMI_PREDICT } from './modules/corigami_predict'
 include { CORIGAMI_EDIT } from './modules/corigami_edit'
 include { COMPARE_CORIGAMI_PREDICTIONS } from './modules/compare_corigami_predictions'
+include { CONVERT_CORIGAMI_MATRICES } from './modules/convert_corigami_matrices'
+include { PLOT_CORIGAMI } from './modules/plot_corigami'
 
 workflow {
     if (!params.samples) {
@@ -49,6 +53,14 @@ workflow {
 
     PREPARE_REFERENCE(
         DOWNLOAD_REFERENCE.out.reference
+    )
+
+    DOWNLOAD_GENES(
+        Channel.value(params.gencodeUrl)
+    )
+
+    PREPARE_GENES(
+        DOWNLOAD_GENES.out.annotation
     )
 
     alignmentInputs = DOWNLOAD_FASTQ.out.reads
@@ -317,6 +329,96 @@ workflow {
         COMPARE_CORIGAMI_PREDICTIONS(
             comparisonInputs,
             comparisonSettings
+        )
+
+        corigamiMatrixInputs = COMPARE_CORIGAMI_PREDICTIONS.out.comparisons
+            .map {
+                cellLine,
+                clone,
+                allele,
+                chromosome,
+                windowStart,
+                deletionStart,
+                deletionEnd,
+                wildTypePrediction,
+                deletionPrediction,
+                differencePrediction,
+                wildTypePlot,
+                deletionPlot,
+                differencePlot,
+                viewpoint,
+                viewpointPlot,
+                metadata ->
+
+                tuple(
+                    cellLine,
+                    clone,
+                    allele,
+                    chromosome,
+                    windowStart,
+                    deletionStart,
+                    deletionEnd,
+                    wildTypePrediction,
+                    deletionPrediction,
+                    differencePrediction,
+                    metadata
+                )
+            }
+
+        corigamiMatrixSettings = [
+            windowSize: comparisonSettings.windowSize
+        ]
+
+        CONVERT_CORIGAMI_MATRICES(
+            corigamiMatrixInputs,
+            corigamiMatrixSettings
+        )
+
+        corigamiPlotSettings = [
+            windowSize         : comparisonSettings.windowSize,
+            predictionColourmap: 'Purples',
+            differenceColourmap: 'RdBu_r',
+            dpi                : params.corigamiPlotDpi
+        ]
+
+        corigamiPlotInputs = CONVERT_CORIGAMI_MATRICES.out.matrices
+            .combine(cellSignals, by: 0)
+            .map {
+                cellLine,
+                clone,
+                allele,
+                chromosome,
+                windowStart,
+                deletionStart,
+                deletionEnd,
+                wildTypeMatrix,
+                deletionMatrix,
+                differenceMatrix,
+                metadata,
+                ctcf,
+                atac ->
+
+                tuple(
+                    cellLine,
+                    clone,
+                    allele,
+                    chromosome,
+                    windowStart,
+                    deletionStart,
+                    deletionEnd,
+                    wildTypeMatrix,
+                    deletionMatrix,
+                    differenceMatrix,
+                    metadata,
+                    ctcf,
+                    atac
+                )
+            }
+
+        PLOT_CORIGAMI(
+            corigamiPlotInputs,
+            PREPARE_GENES.out.genes,
+            corigamiPlotSettings
         )
     }
 }

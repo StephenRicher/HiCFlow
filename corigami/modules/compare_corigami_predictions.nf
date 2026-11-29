@@ -27,6 +27,8 @@ process COMPARE_CORIGAMI_PREDICTIONS {
         val(allele),
         val(chromosome),
         val(windowStart),
+        val(deletionStart),
+        val(deletionEnd),
         path("${cellLine}-${clone}-allele${allele}-wild-type.npy"),
         path("${cellLine}-${clone}-allele${allele}-deletion.npy"),
         path("${cellLine}-${clone}-allele${allele}-deletion-minus-WT.npy"),

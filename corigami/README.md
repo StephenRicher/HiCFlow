@@ -842,6 +842,12 @@ Run from the repository root after regenerating the C.Origami comparisons:
 ```bash
 mkdir -p corigami/readme_files
 
+# Keep the existing deletion-centred viewpoint plots.
 rsync -av \
-    corigami/results-{mcf7,mcf10a}/results/corigami/comparisons/*/*/allele*/*.svg \
-    corigami/readme_files/
+    results-{mcf7,mcf10a}/results/corigami/comparisons/*/*/allele*/*-viewpoint.svg \
+    readme_files/
+
+# Copy the pyGenomeTracks matrix plots.
+rsync -av \
+    results-{mcf7,mcf10a}/results/corigami/plots/*/*/allele*/*.svg \
+    readme_files/

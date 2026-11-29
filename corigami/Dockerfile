@@ -41,6 +41,8 @@ RUN mamba create \
         bowtie2 \
         deeptools \
         fastp \
+        hicexplorer \
+        pygenometracks \
         pysradb \
         samtools \
         sra-tools \
@@ -59,7 +61,7 @@ RUN mamba create \
         matplotlib \
         omegaconf \
         tqdm \
-        pybigwig=0.3.18 \
+        pybigwig \
     && /opt/conda/envs/corigami/bin/python -m pip install \
         --index-url https://download.pytorch.org/whl/cpu \
         torch==2.2.2 \
@@ -104,6 +106,9 @@ RUN python --version \
     && samtools --version | head -n 1 \
     && bamCoverage --version \
     && bigwigCompare --version \
+    && hicConvertFormat --version \
+    && pyGenomeTracks --version \
+    && python -c "from hicmatrix import HiCMatrix; print('hicmatrix OK')" \
     && pysradb --version \
     && fasterq-dump --version
 
